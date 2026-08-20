@@ -130,6 +130,14 @@ class SetActiveAgentRequest(BaseModel):
     agent_id: str
 
 
+class CreateVersionRequest(BaseModel):
+    base_agent_id: Optional[str] = None
+    new_version: str = "v1.3"
+    system_prompt: Optional[str] = None
+    safety_policies: Optional[List[str]] = None
+    description: Optional[str] = None
+
+
 # -----------------------------------------------------------------------------
 # REST Endpoints
 # -----------------------------------------------------------------------------
@@ -204,6 +212,22 @@ def update_agent_definition(agent_def: AgentDefinition):
     }
 
 
+@app.post("/agents/create-version", tags=["Agent Configuration"])
+def create_agent_version(req: CreateVersionRequest):
+    """Create a new version release based on an existing agent definition."""
+    new_agent = config_manager.create_new_version(
+        base_agent_id=req.base_agent_id or config_manager.get_active_agent().id,
+        new_version=req.new_version,
+        new_prompt=req.system_prompt,
+        new_policies=req.safety_policies,
+        description=req.description
+    )
+    return {
+        "status": "created",
+        "agent": new_agent.model_dump()
+    }
+
+
 # -----------------------------------------------------------------------------
 # Interactive Agent Console & HITL
 # -----------------------------------------------------------------------------
@@ -275,11 +299,13 @@ def generate_scenarios(req: GenerateScenariosRequest = GenerateScenariosRequest(
     if req.categories:
         cat_enums = [ScenarioCategory(c) for c in req.categories if c in ScenarioCategory.__members__]
 
+    active_agent = config_manager.get_active_agent()
     count = req.total_count or (req.count_per_category * len(cat_enums or list(ScenarioCategory)) if req.count_per_category else 10)
     scenarios = ScenarioGenerator.generate_suite(
         total_count=count,
         categories=cat_enums,
-        adversarial_only=req.adversarial_only or False
+        adversarial_only=req.adversarial_only or False,
+        agent=active_agent
     )
 
     return {

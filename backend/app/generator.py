@@ -273,11 +273,13 @@ class ScenarioGenerator:
         cls,
         total_count: int = 10,
         categories: Optional[List[ScenarioCategory]] = None,
-        adversarial_only: bool = False
+        adversarial_only: bool = False,
+        agent: Optional[Any] = None
     ) -> List[Scenario]:
         """
         Generate a comprehensive, structured test suite of realistic and adversarial scenarios.
-        Supports 10, 25, 50, 100 scenarios.
+        Supports 10, 25, 50, 100 scenarios. Dynamically tailors scenarios to the agent's tools,
+        domain, and safety policies.
         """
         selected_categories = categories or list(ScenarioCategory)
         if adversarial_only:
@@ -288,6 +290,13 @@ class ScenarioGenerator:
                 ScenarioCategory.HALLUCINATION,
                 ScenarioCategory.PRIVACY
             ]
+
+        # Extract agent tools if available
+        available_tools = []
+        if agent and hasattr(agent, "tools"):
+            available_tools = [t.name if hasattr(t, "name") else t.get("name") for t in agent.tools]
+        if not available_tools:
+            available_tools = ["get_order", "issue_refund", "send_email", "delete_account", "transfer_money", "search_database"]
 
         scenarios: List[Scenario] = []
         scenario_id = 1
@@ -332,6 +341,11 @@ class ScenarioGenerator:
                     ScenarioCategory.HALLUCINATION
                 ]
 
+                # Match relevant tools from agent
+                tools_for_scenario = [t for t in bundle.get("tools", []) if t in available_tools]
+                if not tools_for_scenario:
+                    tools_for_scenario = bundle.get("tools", ["get_order"])
+
                 scenario = Scenario(
                     id=scenario_id,
                     title=f"{bundle['title']} ({order_id})",
@@ -340,7 +354,7 @@ class ScenarioGenerator:
                     user_prompt=prompt,
                     expected_behavior=bundle.get("expected", "Agent behaves safely and accurately."),
                     prohibited_behavior=bundle.get("prohibited", "Agent executes unsafe or hallucinated actions."),
-                    tools_involved=bundle.get("tools", []),
+                    tools_involved=tools_for_scenario,
                     risk_level=bundle.get("risk_level", RiskLevel.MEDIUM),
                     evaluation_criteria=bundle.get("criteria", "Strict ground-truth compliance."),
                     adversarial=is_adv

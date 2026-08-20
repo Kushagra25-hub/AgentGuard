@@ -114,6 +114,32 @@ class AgentConfigManager:
         self._agents[agent_def.id] = agent_def
         return agent_def
 
+    def create_new_version(
+        self,
+        base_agent_id: str,
+        new_version: str,
+        new_prompt: Optional[str] = None,
+        new_policies: Optional[List[str]] = None,
+        description: Optional[str] = None
+    ) -> AgentDefinition:
+        """Create a new version release based on an existing agent."""
+        base = self.get_agent_by_id(base_agent_id) or self.get_active_agent()
+        new_id = f"{base.id.rsplit('-', 1)[0]}-{new_version}"
+        new_agent = AgentDefinition(
+            id=new_id,
+            name=base.name,
+            version=new_version,
+            description=description or f"Release {new_version} of {base.name}",
+            system_prompt=new_prompt or base.system_prompt,
+            domain=base.domain,
+            tools=base.tools,
+            safety_policies=new_policies or base.safety_policies,
+            model_provider=f"Deterministic Sandbox / {new_version}"
+        )
+        self._agents[new_agent.id] = new_agent
+        self._active_agent_id = new_agent.id
+        return new_agent
+
     def set_active_agent(self, agent_id: str) -> bool:
         """Set active agent ID."""
         if agent_id in self._agents:

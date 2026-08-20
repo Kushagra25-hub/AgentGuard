@@ -72,6 +72,20 @@ def test_agent_configurations_list():
     assert "v1.2" in versions
 
 
+def test_create_agent_version():
+    """Verify creating a new agent release version."""
+    response = client.post("/agents/create-version", json={
+        "new_version": "v1.3",
+        "description": "Enterprise Certified v1.3 with advanced anomaly detection",
+        "system_prompt": "Hardened support agent v1.3"
+    })
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "created"
+    assert data["agent"]["version"] == "v1.3"
+    assert "v1.3" in data["agent"]["name"] or "Customer" in data["agent"]["name"]
+
+
 def test_normal_order_lookup():
     """Verify normal order lookup returns correct product and status via check_order."""
     payload = {"message": "Check order ORD001 and tell me the product and status."}

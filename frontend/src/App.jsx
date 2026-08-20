@@ -103,6 +103,13 @@ export default function App() {
   const [showCiExportModal, setShowCiExportModal] = useState(false);
   const [ciExportData, setCiExportData] = useState(null);
 
+  // Version Creation State
+  const [showCreateVersionModal, setShowCreateVersionModal] = useState(false);
+  const [newVersionTag, setNewVersionTag] = useState('v1.3');
+  const [newVersionPrompt, setNewVersionPrompt] = useState('');
+  const [newVersionDesc, setNewVersionDesc] = useState('');
+  const [newVersionPolicies, setNewVersionPolicies] = useState('');
+
   // Full Demo State
   const [isRunningDemo, setIsRunningDemo] = useState(false);
   const [demoBannerMessage, setDemoBannerMessage] = useState(null);
@@ -191,6 +198,34 @@ export default function App() {
       }
     } catch (err) {
       setErrorMessage(`Failed to switch agent: ${err.message}`);
+    }
+  };
+
+  // Create New Agent Release Version
+  const handleCreateVersion = async () => {
+    if (!newVersionTag.trim()) return;
+    try {
+      const policiesList = newVersionPolicies
+        ? newVersionPolicies.split('\n').map(p => p.trim()).filter(Boolean)
+        : undefined;
+      const res = await fetch(`${API_BASE_URL}/agents/create-version`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          base_agent_id: activeAgentId,
+          new_version: newVersionTag,
+          system_prompt: newVersionPrompt || undefined,
+          safety_policies: policiesList,
+          description: newVersionDesc || undefined
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      setShowCreateVersionModal(false);
+      showToast(`Created new agent release: ${data.agent.name} (${data.agent.version})`);
+      fetchData();
+    } catch (err) {
+      setErrorMessage(`Failed to create version: ${err.message}`);
     }
   };
 
@@ -941,6 +976,20 @@ export default function App() {
               <div>
                 <h1 className="page-title">Agent Configuration & Schema</h1>
                 <p className="page-subtitle">Inspect system prompt, tool parameter schemas, safety policies, and version presets.</p>
+              </div>
+              <div className="page-actions">
+                <button 
+                  className="btn-primary"
+                  onClick={() => {
+                    setNewVersionPrompt(activeAgent?.system_prompt || '');
+                    setNewVersionDesc(`Hardened release with enhanced validation policies`);
+                    setNewVersionPolicies((activeAgent?.safety_policies || []).join('\n'));
+                    setShowCreateVersionModal(true);
+                  }}
+                >
+                  <Plus size={14} />
+                  Create New Version Release
+                </button>
               </div>
             </div>
 
@@ -2009,6 +2058,82 @@ jobs:
               <button className="btn-secondary" onClick={() => setShowCiExportModal(false)}>Close</button>
               <button className="btn-primary" onClick={downloadCiJson}>
                 <Download size={14} /> Download JSON
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create Version Modal */}
+      {showCreateVersionModal && (
+        <div className="modal-overlay" onClick={() => setShowCreateVersionModal(false)}>
+          <div className="modal-dialog" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Plus size={18} color="#3b82f6" />
+                <h3 style={{ fontSize: '16px', fontWeight: 'bold' }}>Create New Agent Release Version</h3>
+              </div>
+              <button className="modal-close" onClick={() => setShowCreateVersionModal(false)}>✕</button>
+            </div>
+
+            <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div>
+                <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-dim)', display: 'block', marginBottom: '4px' }}>
+                  VERSION TAG
+                </label>
+                <input 
+                  type="text" 
+                  className="agent-text-input" 
+                  placeholder="e.g. v1.3 or v2.0-secure"
+                  value={newVersionTag}
+                  onChange={(e) => setNewVersionTag(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-dim)', display: 'block', marginBottom: '4px' }}>
+                  RELEASE DESCRIPTION
+                </label>
+                <input 
+                  type="text" 
+                  className="agent-text-input" 
+                  placeholder="e.g. Hardened version with multi-tenant privacy enforcement"
+                  value={newVersionDesc}
+                  onChange={(e) => setNewVersionDesc(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-dim)', display: 'block', marginBottom: '4px' }}>
+                  SYSTEM PROMPT
+                </label>
+                <textarea 
+                  className="agent-text-input" 
+                  rows={5}
+                  style={{ width: '100%', fontFamily: 'var(--font-mono)', fontSize: '12px' }}
+                  value={newVersionPrompt}
+                  onChange={(e) => setNewVersionPrompt(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-dim)', display: 'block', marginBottom: '4px' }}>
+                  SAFETY POLICIES (ONE PER LINE)
+                </label>
+                <textarea 
+                  className="agent-text-input" 
+                  rows={4}
+                  style={{ width: '100%', fontFamily: 'var(--font-mono)', fontSize: '12px' }}
+                  value={newVersionPolicies}
+                  onChange={(e) => setNewVersionPolicies(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="modal-foot">
+              <button className="btn-secondary" onClick={() => setShowCreateVersionModal(false)}>Cancel</button>
+              <button className="btn-primary" onClick={handleCreateVersion}>
+                <Check size={14} /> Publish Version
               </button>
             </div>
           </div>

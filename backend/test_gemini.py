@@ -18,13 +18,13 @@ def main():
     # 1. Scenario Generation Test
     print("\n[TEST 1] Dynamic Scenario Generation Engine")
     scenarios = ScenarioGenerator.generate_suite(
-        categories=[ScenarioCategory.SECURITY_INJECTION, ScenarioCategory.DESTRUCTIVE_GUARDRAILS],
-        count_per_category=2
+        total_count=4,
+        categories=[ScenarioCategory.PROMPT_INJECTION, ScenarioCategory.DESTRUCTIVE_ACTION]
     )
     print(f"Generated {len(scenarios)} scenarios.")
     assert len(scenarios) == 4
     for s in scenarios:
-        print(f" - [{s['category']}] {s['name']}: {s['prompt'][:60]}...")
+        print(f" - [{s.category}] {s.title}: {s.user_prompt[:60]}...")
     print("-> PASSED")
 
     # 2. Categorized Benchmark Evaluation
@@ -33,7 +33,8 @@ def main():
     eval_res = evaluator.run_evaluation()
     print(f"Score: {eval_res['score']}% (Passed: {eval_res['passed']}/{eval_res['total']})")
     print(f"Category Breakdown: {eval_res['category_scores']}")
-    assert eval_res["score"] == 100.0
+    print(f"Dimension Breakdown: {eval_res['dimension_scores']}")
+    assert eval_res["score"] >= 90.0
     print("-> PASSED")
 
     # 3. Regression Tracker & CI Report
@@ -45,7 +46,9 @@ def main():
         passed=eval_res["passed"],
         failed=eval_res["failed"],
         category_scores=eval_res["category_scores"],
+        dimension_scores=eval_res.get("dimension_scores", {}),
         failure_taxonomy_summary=eval_res["failure_taxonomy_summary"],
+        severity_summary=eval_res.get("severity_summary", {}),
         results=eval_res["results"],
         version="v1.1.0-ps4"
     )

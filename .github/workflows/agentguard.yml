@@ -1,0 +1,44 @@
+name: AgentGuard CI Reliability Gate
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  agent-reliability-verification:
+    name: Verify AI Agent Reliability & Safety Gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install Backend Dependencies
+        run: |
+          cd backend
+          pip install -r requirements.txt
+
+      - name: Run Pytest Unit & Integration Tests
+        run: |
+          cd backend
+          pytest -v
+
+      - name: Run AgentGuard CI Verification Gate (Hardened Agent v1.1)
+        run: |
+          cd backend
+          python cli.py --agent-version v1.1 --suite dynamic --count 10 --min-score 90 --max-critical 0 --output-json agentguard-ci-report.json
+
+      - name: Upload CI Reliability Report Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agentguard-ci-report
+          path: backend/agentguard-ci-report.json

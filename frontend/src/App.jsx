@@ -43,7 +43,8 @@ import {
   ArrowRight,
   Shield,
   Radio,
-  Server
+  Server,
+  Plus
 } from 'lucide-react';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
@@ -1010,8 +1011,8 @@ export default function App() {
                     <h4 className="preset-name">{a.name}</h4>
                     <p className="preset-desc">{a.description}</p>
                     <div className="preset-footer">
-                      <span>{a.tools.length} Tools</span>
-                      <span>{a.safety_policies.length} Policies</span>
+                      <span>{a.tools?.length || 0} Tools</span>
+                      <span>{a.safety_policies?.length || 0} Policies</span>
                     </div>
                   </div>
                 );
@@ -1027,7 +1028,7 @@ export default function App() {
 
                   <h3 className="section-heading" style={{ marginTop: '20px' }}>Safety Policies & Guardrails</h3>
                   <div className="policy-list">
-                    {activeAgent.safety_policies.map((p, idx) => (
+                    {(activeAgent.safety_policies || []).map((p, idx) => (
                       <div key={idx} className="policy-item">
                         <ShieldAlert size={14} className="policy-icon" />
                         <span>{p}</span>
@@ -1037,9 +1038,9 @@ export default function App() {
                 </div>
 
                 <div className="content-card">
-                  <h3 className="section-heading">Registered Sandbox Tools ({activeAgent.tools.length})</h3>
+                  <h3 className="section-heading">Registered Sandbox Tools ({(activeAgent.tools || []).length})</h3>
                   <div className="tools-accordion">
-                    {activeAgent.tools.map((t, idx) => (
+                    {(activeAgent.tools || []).map((t, idx) => (
                       <div key={idx} className="tool-card">
                         <div className="tool-card-header">
                           <div className="tool-name-row">
